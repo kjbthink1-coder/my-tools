@@ -4,3 +4,10 @@ Thumbs.db
 __pycache__/
 qr_path.txt
 seal_b64.txt
+saju_4stick_engine.js
+lunar_test.js
+verify_parity.py
+build_upgraded_saju_html.py
+run_test.js
+run_verify.js
+scratch/
