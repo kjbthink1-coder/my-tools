@@ -529,7 +529,7 @@ a { text-decoration: none; color: inherit; }
 .hero__badge--sm { font-size: .78rem; padding: 6px 13px; margin: 0; }
 .tools-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 20px;
 }
 .tool-card {
@@ -1164,6 +1164,44 @@ a { text-decoration: none; color: inherit; }
 }
 
 /* ---------- 메인 카테고리 & 컴팩트 가이드 목록 ---------- */
+.chips--grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 700px;
+  margin: 0 auto;
+}
+a.chip {
+  text-decoration: none;
+  text-align: center;
+  white-space: nowrap;
+  transition: border-color .15s, color .15s, transform .15s, box-shadow .15s;
+}
+a.chip:hover {
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+@media (max-width: 640px) {
+  .chips--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.tool-card--popular {
+  border: 2px solid var(--c-primary);
+  background: linear-gradient(180deg, #ffffff 0%, #f5f8ff 100%);
+}
+.tool-card__badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: linear-gradient(135deg, var(--c-primary), #2563eb);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  letter-spacing: -.01em;
+}
 .tool-category { margin-bottom: 36px; }
 .tool-category:last-child { margin-bottom: 0; }
 .tool-category__head {
@@ -1193,6 +1231,8 @@ a { text-decoration: none; color: inherit; }
   gap: 18px;
 }
 .guide-group {
+  display: flex;
+  flex-direction: column;
   background: var(--c-surface);
   border: 1px solid var(--c-line);
   border-radius: var(--radius-lg);
