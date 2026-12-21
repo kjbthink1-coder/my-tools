@@ -1342,9 +1342,24 @@ __SCHEMA_JSON__
       .today-grid-2, .signal-grid, .internal-tools-grid { grid-template-columns: 1fr; }
       .rx-grid-4 { grid-template-columns: repeat(2, 1fr); }
       .daewoon-grid { grid-template-columns: repeat(2, 1fr); }
-      .tab-btn { font-size: 13.5px; padding: 11px 8px; }
+      .tab-btn { font-size: 13.5px; padding: 11px 8px; word-break: keep-all; }
       .hero-banner h1 { font-size: 22px; }
       .input-card, .saju-guide { padding: 20px 16px; }
+      /* Mobile: prevent horizontal overflow (360px) */
+      html, body { overflow-x: hidden; }
+      .container { padding-left: 12px; padding-right: 12px; }
+      header.site-header { padding: 12px; }
+      .header-logo { flex-wrap: wrap; min-width: 0; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid > .form-group { grid-column: auto !important; min-width: 0; }
+      .form-group input, .form-group select { width: 100%; min-width: 0; box-sizing: border-box; }
+      .birth-date-row, .birth-time-row { flex-wrap: wrap; }
+      .birth-date-row > div { min-width: 0; }
+      .birth-time-row input[type="time"] { min-width: 0; }
+      #wonkook-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .wonkook-table { min-width: 320px; }
+      .banner-text { min-width: 0; }
+      .btn-gung { white-space: normal; text-align: center; }
     }
 
     /* Media Print Specifics */
@@ -1381,7 +1396,7 @@ __SCHEMA_JSON__
   <header class="site-header noprint">
     <a href="../" class="header-logo">
       <span>Salartool × 사주문답 궁</span>
-      <span class="badge">공동 기획</span>
+      <span class="badge">공동기획</span>
     </a>
     <nav class="header-nav">
       <a href="../">계산기 홈</a>
@@ -1397,7 +1412,7 @@ __SCHEMA_JSON__
 
     <!-- Hero Banner -->
     <section class="hero-banner noprint">
-      <div class="hero-badge">살라툴 × 사주문답 궁 공동 기획</div>
+      <div class="hero-badge">살라툴 × 사주문답 궁 공동기획</div>
       <h1>무료 사주 · 오늘의 운세 · 정통 만세력 계산기</h1>
       <p>매일 확인하는 오늘의 직장·재물 일진 처방전부터, 양력·음력·윤달 기반 정통 사주 4기둥 원국·오행 용신·10년 대운·신살·60갑자 일주 감명까지 회원가입과 서버 전송 없이 100% 무료로 확인하세요.</p>
     </section>
@@ -1600,7 +1615,7 @@ __SCHEMA_JSON__
             <p>일진의 기운은 <strong>타고난 사주 원국과 10년 대운의 물길</strong> 위에서 작용합니다. 먼저 내 평생 사주 원국과 대운표를 살펴보시고, 더 깊은 이직·재물 해법이 필요하다면 50페이지 정밀 감명서로 확인해 보시기 바랍니다.</p>
           </div>
           <div class="banner-cta">
-            <a href="https://easysaju.kr" target="_blank" rel="noopener" class="btn-gung">
+            <a href="https://easysaju.kr/?utm_source=salartool&utm_medium=referral&utm_campaign=saju_result" target="_blank" rel="noopener" class="btn-gung">
               사주문답 궁(宮) 50P 처방전 받기 →
             </a>
             <button type="button" id="btn-goto-wonkook" class="btn-switch-wonkook">
@@ -1684,7 +1699,7 @@ __SCHEMA_JSON__
             <p>사주 원국과 대운의 큰 틀 위에 <strong>올해 세운과 월운의 합충·재물·이직 처방전</strong>까지 한눈에 보고 싶다면 사주문답 궁 50페이지 정밀 감명서로 내 인생의 물길을 확인해 보시기 바랍니다.</p>
           </div>
           <div class="banner-cta">
-            <a href="https://easysaju.kr" target="_blank" rel="noopener" class="btn-gung">
+            <a href="https://easysaju.kr/?utm_source=salartool&utm_medium=referral&utm_campaign=saju_result" target="_blank" rel="noopener" class="btn-gung">
               사주문답 궁(宮) 50P 처방전 받기 →
             </a>
             <span style="font-size:11px; color:#a0aec0;">모바일 1:1 맞춤형 감명서</span>
@@ -2143,7 +2158,7 @@ __SCHEMA_JSON__
       var head = function (right) {
         return txt(MX, 42, 'SALARTOOL × 사주문답 궁 · ' + d.name + '님 직장·재물 사주 리포트', { size: 10.5, fill: T.sub, ls: 0.4 }) +
           txt(PW - MX, 42, right, { size: 10.5, fill: T.sub, anchor: 'end' }) +
-          txt(PW / 2, PH - 28, 'SALARTOOL × 사주문답 궁 공동 기획 · 직장인 정밀 만세력 (https://salartool.com/saju/)', { size: 9.5, fill: T.sub, anchor: 'middle' });
+          txt(PW / 2, PH - 28, 'SALARTOOL × 사주문답 궁 공동기획 · 직장인 정밀 만세력 (https://salartool.com/saju/)', { size: 9.5, fill: T.sub, anchor: 'middle' });
       };
       var titleBlock = function (y, kicker, title, size) {
         return txt(MX, y, kicker, { size: 11, fill: T.gold, ls: 2, weight: 700 }) +
