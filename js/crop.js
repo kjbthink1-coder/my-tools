@@ -407,6 +407,13 @@
   var el = {
     dropzone: $("#cropDropzone"),
     fileInput: $("#cropFileInput"),
+    cameraInput: $("#cropCameraInput"),
+    btnAlbumOpen: $("#btnAlbumOpen"),
+    btnCameraOpen: $("#btnCameraOpen"),
+    retouchDetails: $("#retouchDetails"),
+    btnZoomOut: $("#btnZoomOut"),
+    btnZoomIn: $("#btnZoomIn"),
+    btnCenterBox: $("#btnCenterBox"),
     presetGroup: $("#presetGroup"),
     customBox: $("#customPresetBox"),
     customUnit: $("#customUnit"),
@@ -555,6 +562,9 @@
       if (el.sheetDownloadBtn) el.sheetDownloadBtn.disabled = false;
       if (el.sheetPrintBtn) el.sheetPrintBtn.disabled = false;
       schedulePreview();
+      if (root.innerWidth <= 960 && el.stage) {
+        setTimeout(function () { el.stage.scrollIntoView({ behavior: "smooth", block: "center" }); }, 120);
+      }
     };
     img.onerror = function () {
       setHint("⚠️ 이 사진은 열 수 없어요. 다른 파일을 올려주세요.", "var(--c-err)");
@@ -608,7 +618,7 @@
     var p = PRESETS[state.preset] || PRESETS.passport;
     var dirs = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
     var handlesHtml = dirs.map(function (d) {
-      return '<span class="handle" data-h="' + d + '" style="position:absolute;width:13px;height:13px;background:#fff;border:2px solid var(--c-primary);border-radius:50%;' + handlePos(d) + 'z-index:3;"></span>';
+      return '<span class="handle" data-h="' + d + '" style="position:absolute;width:15px;height:15px;background:#fff;border:2.5px solid var(--c-primary);border-radius:50%;' + handlePos(d) + 'z-index:3;"></span>';
     }).join("");
 
     var svgHtml = "";
@@ -1219,6 +1229,22 @@
         e.target.value = "";
       });
     }
+    if (el.btnAlbumOpen && el.fileInput) {
+      el.btnAlbumOpen.addEventListener("click", function (e) {
+        e.stopPropagation();
+        el.fileInput.click();
+      });
+    }
+    if (el.btnCameraOpen && el.cameraInput) {
+      el.btnCameraOpen.addEventListener("click", function (e) {
+        e.stopPropagation();
+        el.cameraInput.click();
+      });
+      el.cameraInput.addEventListener("change", function (e) {
+        if (e.target.files[0]) handleFile(e.target.files[0]);
+        e.target.value = "";
+      });
+    }
 
     if (el.presetGroup) {
       el.presetGroup.addEventListener("click", function (e) {
@@ -1318,9 +1344,10 @@
       state.showBioGuide = el.toggleBioGuide.checked;
       renderBioOverlay();
     });
-    if (el.cropZoom) el.cropZoom.addEventListener("input", function () {
+    function setZoomPct(rawPct) {
       if (!state.srcCanvas) return;
-      var pct = parseInt(el.cropZoom.value, 10) || 100;
+      var pct = Math.max(100, Math.min(260, parseInt(rawPct, 10) || 100));
+      if (el.cropZoom) el.cropZoom.value = String(pct);
       if (el.cropZoomVal) el.cropZoomVal.textContent = pct + "%";
       var ratio = state.targetW / state.targetH;
       var cw = el.canvas.width, ch = el.canvas.height;
@@ -1336,6 +1363,14 @@
         h: targetBoxH
       };
       positionGuide();
+      schedulePreview();
+    }
+    if (el.cropZoom) el.cropZoom.addEventListener("input", function () { setZoomPct(el.cropZoom.value); });
+    if (el.btnZoomOut) el.btnZoomOut.addEventListener("click", function () { setZoomPct((parseInt(el.cropZoom && el.cropZoom.value, 10) || 100) - 15); });
+    if (el.btnZoomIn) el.btnZoomIn.addEventListener("click", function () { setZoomPct((parseInt(el.cropZoom && el.cropZoom.value, 10) || 100) + 15); });
+    if (el.btnCenterBox) el.btnCenterBox.addEventListener("click", function () {
+      if (!state.srcCanvas) return;
+      renderStage(true);
       schedulePreview();
     });
 
@@ -1416,10 +1451,15 @@
           $$("#bgEngineGroup .seg__btn").forEach(function (x) { x.classList.toggle("active", x.dataset.bge === cfg.engine); });
           $$("#bgModeGroup .bg-chip").forEach(function (x) { x.classList.toggle("active", x.dataset.bg === cfg.color); });
           if (el.bgToleranceWrap) el.bgToleranceWrap.classList.remove("hidden");
+          if (el.retouchDetails) el.retouchDetails.open = true;
           if (cfg.engine === "ai") setAiStatus("🤖 AI 정밀 누끼가 선택되었어요. 사진을 올리면 자동 실행됩니다 (서버 전송 0%).", "var(--c-primary-dark)");
         }
       }
     } catch (e) {}
+  }
+
+  if (root.innerWidth <= 768 && el.retouchDetails) {
+    el.retouchDetails.open = false;
   }
 
   renderBioOverlay();

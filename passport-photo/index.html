@@ -197,9 +197,26 @@
     .faq-item p { margin: 10px 0 0; font-size: .88rem; color: #4b5563; line-height: 1.72; padding-top: 10px; border-top: 1px dashed var(--c-line); }
     .resize-box--studio { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
     .resize-box--studio select { padding: 7px 9px; border: 1.5px solid var(--c-line); border-radius: 8px; font-family: inherit; font-weight: 700; }
+    .crop-guide .handle::after { content: ""; position: absolute; inset: -14px; }
+    .tool-subpanel__summary { cursor: pointer; list-style: none; user-select: none; margin-bottom: 0; }
+    .tool-subpanel__summary::-webkit-details-marker { display: none; }
+    .summary-hint { font-size: .74rem; font-weight: 700; color: var(--c-primary-dark); background: var(--c-soft); padding: 3px 9px; border-radius: 999px; }
+    details.tool-subpanel[open] .tool-subpanel__summary { margin-bottom: 12px; }
+    .upload-quick-btns { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .zoom-btns { display: inline-flex; gap: 4px; align-items: center; }
     @media (max-width: 960px) { .studio-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) {
+      .preset-grid--12 {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        gap: 8px;
+        padding-bottom: 6px;
+      }
+      .preset-grid--12 .preset { flex: 0 0 134px; scroll-snap-align: start; }
+    }
     @media (max-width: 640px) {
-      .preset-grid--12 { grid-template-columns: repeat(2, 1fr); }
       .tone-grid, .output-opts, .action-subrow, .checklist-grid { grid-template-columns: 1fr; }
       .preview-diag-box { grid-template-columns: 1fr; }
     }
@@ -256,9 +273,14 @@
             <h3 class="panel__title">1. 사진 업로드</h3>
             <div id="cropDropzone" class="dropzone dropzone--sm" tabindex="0" role="button" aria-label="크롭할 파일 선택">
               <input type="file" id="cropFileInput" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/heic,image/heif,.heic,.heif" hidden />
+              <input type="file" id="cropCameraInput" accept="image/*" capture="user" hidden />
               <div class="dropzone__icon">🪪</div>
               <p class="dropzone__title">여권·증명사진으로 만들 사진 올리기</p>
-              <p class="dropzone__sub">JPG · PNG · WEBP · 아이폰 HEIC 지원 (클릭 또는 드래그)</p>
+              <p class="dropzone__sub">JPG · PNG · WEBP · 아이폰 HEIC 지원</p>
+              <div class="upload-quick-btns">
+                <button type="button" id="btnAlbumOpen" class="btn-mini btn-mini--accent">🖼️ 앨범에서 고르기</button>
+                <button type="button" id="btnCameraOpen" class="btn-mini">📷 카메라로 바로 찍기</button>
+              </div>
             </div>
 
             <div class="tool-subpanel">
@@ -288,15 +310,14 @@
               </div>
             </div>
 
-            <div class="tool-subpanel">
-              <h4 class="tool-subpanel__title">
-                <span>3. 회전 · 조명 · 배경 정리</span>
-                <span style="display:flex;gap:6px;">
-                  <button type="button" id="btnAutoTone" class="btn-mini btn-mini--accent">✨ 자동 밝기</button>
-                  <button type="button" id="btnResetTone" class="btn-mini">↺ 초기화</button>
-                </span>
-              </h4>
+            <details id="retouchDetails" class="tool-subpanel" open>
+              <summary class="tool-subpanel__title tool-subpanel__summary">
+                <span>3. 회전 · 조명 · 배경 정리 (AI 누끼)</span>
+                <span class="summary-hint">펼치기/접기</span>
+              </summary>
               <div class="btn-row-compact">
+                <button type="button" id="btnAutoTone" class="btn-mini btn-mini--accent">✨ 자동 밝기</button>
+                <button type="button" id="btnResetTone" class="btn-mini">↺ 초기화</button>
                 <button type="button" id="btnRotLeft" class="btn-mini">⟲ -90° 회전</button>
                 <button type="button" id="btnRotRight" class="btn-mini">⟳ +90° 회전</button>
                 <button type="button" id="btnFlipH" class="btn-mini">⇄ 좌우 반전</button>
@@ -338,7 +359,7 @@
                   <input type="range" id="bgTolerance" min="10" max="80" value="34" step="1" class="range" />
                 </div>
               </div>
-            </div>
+            </details>
           </div>
 
           <!-- Right Panel: Bio Guide Canvas + Live Preview/Diagnostics + Export -->
@@ -356,12 +377,16 @@
             </div>
 
             <div class="stage-toolbar">
-              <label><input type="checkbox" id="toggleBioGuide" checked /> 얼굴 비율 가이드 표시</label>
+              <label><input type="checkbox" id="toggleBioGuide" checked /> 얼굴 비율 가이드</label>
               <div class="zoom-wrap">
-                <strong>확대</strong>
-                <input type="range" id="cropZoom" min="100" max="260" value="100" step="2" />
+                <div class="zoom-btns">
+                  <button type="button" id="btnZoomOut" class="btn-mini" aria-label="축소">−</button>
+                  <input type="range" id="cropZoom" min="100" max="260" value="100" step="2" />
+                  <button type="button" id="btnZoomIn" class="btn-mini" aria-label="확대">+</button>
+                </div>
                 <span id="cropZoomVal" style="font-weight:800;color:var(--c-primary-dark);min-width:36px;text-align:right;">100%</span>
               </div>
+              <button type="button" id="btnCenterBox" class="btn-mini">◎ 중앙 맞춤</button>
             </div>
 
             <div class="preview-diag-box">
