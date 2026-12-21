@@ -9,14 +9,40 @@ localStorage profile memory & daily fortune caching, leap-month protection,
 import os
 import re
 import json
+import qrcode
+import qrcode.image.svg
 
-BASE_DIR = r"C:\Users\user\Desktop\프로그램\이미지변환기"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-with open(os.path.join(BASE_DIR, "qr_path.txt"), "r", encoding="utf-8") as f:
-    qr_path = f.read().strip()
+def make_qr_path(url):
+    qr = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=10,
+        border=1,
+        image_factory=qrcode.image.svg.SvgPathImage,
+    )
+    qr.add_data(url)
+    qr.make(fit=True)
+    svg_str = qr.make_image().to_string(encoding="unicode")
+    m = re.search(r'd="([^"]+)"', svg_str)
+    if not m:
+        raise RuntimeError(f"Failed to generate QR path for {url}")
+    return m.group(1)
 
-with open(os.path.join(BASE_DIR, "seal_b64.txt"), "r", encoding="utf-8") as f:
-    seal_b64 = f.read().strip()
+qr_path = make_qr_path("https://easysaju.kr")
+qr_voice_path = make_qr_path("https://voice.easysaju.kr")
+
+seal_path = os.path.join(BASE_DIR, "seal_b64.txt")
+if os.path.exists(seal_path):
+    with open(seal_path, "r", encoding="utf-8") as f:
+        seal_b64 = f.read().strip()
+else:
+    with open(os.path.join(BASE_DIR, "saju", "index.html"), "r", encoding="utf-8") as f:
+        m_seal = re.search(r'var SEAL_B64="([^"]+)"', f.read())
+    if not m_seal:
+        raise RuntimeError("seal_b64.txt not found and SEAL_B64 not found in saju/index.html")
+    seal_b64 = m_seal.group(1)
 
 schema_data = {
     "@context": "https://schema.org",
@@ -1359,6 +1385,7 @@ __SCHEMA_JSON__
     </a>
     <nav class="header-nav">
       <a href="../">계산기 홈</a>
+      <a href="../saju-reverse/">사주 역산기</a>
       <a href="../severance/">퇴직금</a>
       <a href="../loan/">대출이자</a>
       <a href="../savings/">적금·연차</a>
@@ -1573,7 +1600,7 @@ __SCHEMA_JSON__
             <p>일진의 기운은 <strong>타고난 사주 원국과 10년 대운의 물길</strong> 위에서 작용합니다. 먼저 내 평생 사주 원국과 대운표를 살펴보시고, 더 깊은 이직·재물 해법이 필요하다면 50페이지 정밀 감명서로 확인해 보시기 바랍니다.</p>
           </div>
           <div class="banner-cta">
-            <a href="https://jieungak-report.pages.dev/" target="_blank" rel="noopener" class="btn-gung">
+            <a href="https://easysaju.kr" target="_blank" rel="noopener" class="btn-gung">
               사주문답 궁(宮) 50P 처방전 받기 →
             </a>
             <button type="button" id="btn-goto-wonkook" class="btn-switch-wonkook">
@@ -1657,7 +1684,7 @@ __SCHEMA_JSON__
             <p>사주 원국과 대운의 큰 틀 위에 <strong>올해 세운과 월운의 합충·재물·이직 처방전</strong>까지 한눈에 보고 싶다면 사주문답 궁 50페이지 정밀 감명서로 내 인생의 물길을 확인해 보시기 바랍니다.</p>
           </div>
           <div class="banner-cta">
-            <a href="https://jieungak-report.pages.dev/" target="_blank" rel="noopener" class="btn-gung">
+            <a href="https://easysaju.kr" target="_blank" rel="noopener" class="btn-gung">
               사주문답 궁(宮) 50P 처방전 받기 →
             </a>
             <span style="font-size:11px; color:#a0aec0;">모바일 1:1 맞춤형 감명서</span>
@@ -1824,8 +1851,12 @@ __SCHEMA_JSON__
         </details>
       </div>
 
-      <h3>6. 함께 활용하면 좋은 샐러리툴 직장인 금융 계산기</h3>
+      <h3>6. 함께 활용하면 좋은 샐러리툴 도구 및 직장인 금융 계산기</h3>
       <div class="internal-tools-grid">
+        <a href="../saju-reverse/" class="internal-tool-card">
+          <strong>사주로 생일찾기 · 사주팔자 생년월일 역산기</strong>
+          <span>사주간지 8글자나 삼주를 한 줄로 붙여넣어 양력·음력 생년월일, 출산택일 날짜, 서머타임 오차까지 0.01초 만에 역산하세요.</span>
+        </a>
         <a href="../severance/" class="internal-tool-card">
           <strong>퇴직금 · 연봉 실수령액 계산기</strong>
           <span>이직과 퇴사 전 평균임금 기반 예상 퇴직금과 2026년 4대보험 공제 후 월 실수령액을 즉시 계산하세요.</span>
@@ -1904,6 +1935,7 @@ __SCHEMA_JSON__
     var PROFILE_KEY = 'salartool_saju_profile_v1';
     var ACTIVE_LUCK_DB = (typeof window !== 'undefined' && window.DAILY_LUCK_DB) ? window.DAILY_LUCK_DB : {};
     var QR_SVG_PATH = __QR_PATH_JSON__;
+    var QR_VOICE_SVG_PATH = __QR_VOICE_PATH_JSON__;
     var SEAL_B64 = __SEAL_B64_JSON__;
     var LAST_RENDER_PAYLOAD = null;
 
@@ -2266,7 +2298,7 @@ __SCHEMA_JSON__
         txt(MX + 24, curY + 56, '올해 이직해야 할까? 내 진짜 10년 대운이 궁금하다면', { size: 16, fill: '#ffffff', serif: true, weight: 700 }) +
         txt(MX + 24, curY + 82, '지금 보신 풀이는 그대의 기본 본성(일주)만을 짚은 것입니다.', { size: 11.5, fill: '#cbd5e1' }) +
         txt(MX + 24, curY + 102, '인생 10년 대운의 물길과 올해의 재물·이직 타이밍은 4기둥 전체를 보아야 열립니다.', { size: 11.5, fill: '#cbd5e1' }) +
-        txt(MX + 24, curY + 124, '사주문답 궁 50페이지 정밀 맞춤 감명서: https://jieungak-report.pages.dev/', { size: 11, fill: '#93c5fd', weight: 600 });
+        txt(MX + 24, curY + 124, '사주문답 궁 50페이지 정밀 맞춤 감명서: https://easysaju.kr', { size: 11, fill: '#93c5fd', weight: 600 });
 
       var qrBoxX = PW - MX - 128, qrBoxY = curY + 12;
       p3 += rect(qrBoxX, qrBoxY, 114, 120, '#ffffff', { rx: 8, stroke: '#e2e8f0' }) +
@@ -2365,12 +2397,12 @@ __SCHEMA_JSON__
         txt(MX + 22, bannerY4 + 28, '오늘의 일진과 10년 대운의 교차점 · 사주문답 궁(宮)', { size: 10.5, fill: '#ffd98a', weight: 700 }) +
         txt(MX + 22, bannerY4 + 54, '오늘 들어온 [' + today.branch_relation_label + ' · ' + todayPack.meta.kr + ']의 기운,', { size: 14.5, fill: '#ffffff', serif: true, weight: 700 }) +
         txt(MX + 22, bannerY4 + 76, '올해 나의 10년 대운 흐름과 어떻게 맞물릴까?', { size: 14.5, fill: '#ffffff', serif: true, weight: 700 }) +
-        txt(MX + 22, bannerY4 + 102, '사주문답 궁 50P 정밀 맞춤 감명서: https://jieungak-report.pages.dev/', { size: 10.5, fill: '#93c5fd', weight: 600 });
+        txt(MX + 22, bannerY4 + 102, '1:1로 직접 물어보기: https://voice.easysaju.kr', { size: 10.5, fill: '#93c5fd', weight: 600 });
 
       var qrX4 = PW - MX - 122, qrY4 = bannerY4 + 10;
       p4 += rect(qrX4, qrY4, 108, 112, '#ffffff', { rx: 8, stroke: '#e2e8f0' }) +
         '<g transform="translate(' + (qrX4 + 9) + ', ' + (qrY4 + 6) + ') scale(3.0)">' +
-        '<path d="' + QR_SVG_PATH + '" fill="#000000"/>' +
+        '<path d="' + QR_VOICE_SVG_PATH + '" fill="#000000"/>' +
         '</g>' +
         txt(qrX4 + 54, qrY4 + 105, 'QR 코드 스캔', { size: 9, fill: '#64748b', anchor: 'middle', weight: 600 });
 
@@ -2899,35 +2931,72 @@ __SCHEMA_JSON__
         document.getElementById('result-area').style.display = 'none';
       });
 
-      // Restore saved profile & auto-calculate on revisit
+      // Check URL query parameters (e.g. from /saju-reverse/?date=YYYY-MM-DD&time=HH:MM&timeUnknown=1)
+      var loadedFromQuery = false;
       try {
-        var savedRaw = localStorage.getItem(PROFILE_KEY);
-        if (savedRaw) {
-          var saved = JSON.parse(savedRaw);
-          if (saved && saved.year && saved.month && saved.day) {
-            document.getElementById('user-name').value = saved.name || '내담자';
-            setRadioValue('gender', saved.gender || 'male');
-            setRadioValue('cal-type', saved.calType || 'solar');
-            leapChk.checked = !!saved.isLeap;
-            document.getElementById('birth-year').value = saved.year;
-            mSelect.value = String(saved.month);
-            updateDays(saved.day);
-            timeUnknownChk.checked = !!saved.timeUnknown;
-            syncTimeInputState();
-            timeInput.value = saved.birthTime || '12:00';
-            if (saved.cityName && CITIES[saved.cityName]) {
-              citySelect.value = saved.cityName;
+        if (typeof URLSearchParams === 'function' && window.location && window.location.search) {
+          var qs = new URLSearchParams(window.location.search);
+          var qDate = qs.get('date') || '';
+          var mDate = qDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (mDate) {
+            var qY = parseInt(mDate[1], 10);
+            var qM = parseInt(mDate[2], 10);
+            var qD = parseInt(mDate[3], 10);
+            if (qY >= 1900 && qY <= 2099 && qM >= 1 && qM <= 12 && qD >= 1 && qD <= 31) {
+              setRadioValue('cal-type', 'solar');
+              leapChk.checked = false;
+              document.getElementById('birth-year').value = String(qY);
+              mSelect.value = String(qM);
+              updateDays(qD);
+              if (qs.get('timeUnknown') === '1') {
+                timeUnknownChk.checked = true;
+              } else {
+                timeUnknownChk.checked = false;
+                var qTime = qs.get('time') || '';
+                if (/^\d{2}:\d{2}$/.test(qTime)) {
+                  timeInput.value = qTime;
+                }
+              }
+              syncTimeInputState();
+              document.getElementById('remember-profile').checked = false;
+              loadedFromQuery = true;
+              runCalculation({ scrollToResult: true });
             }
-            document.getElementById('remember-profile').checked = true;
-            var revisitMsg = document.getElementById('revisit-msg');
-            if (revisitMsg) {
-              revisitMsg.innerHTML = '저장된 <strong>' + esc(saved.name || '내담자') + '</strong>님의 출생 정보로 오늘의 운세를 바로 불러왔습니다. (서버 전송 없음)';
-            }
-            document.getElementById('revisit-banner').classList.add('is-visible');
-            runCalculation({ scrollToResult: false, silent: true });
           }
         }
       } catch (e) {}
+
+      // Restore saved profile & auto-calculate on revisit
+      if (!loadedFromQuery) {
+        try {
+          var savedRaw = localStorage.getItem(PROFILE_KEY);
+          if (savedRaw) {
+            var saved = JSON.parse(savedRaw);
+            if (saved && saved.year && saved.month && saved.day) {
+              document.getElementById('user-name').value = saved.name || '내담자';
+              setRadioValue('gender', saved.gender || 'male');
+              setRadioValue('cal-type', saved.calType || 'solar');
+              leapChk.checked = !!saved.isLeap;
+              document.getElementById('birth-year').value = saved.year;
+              mSelect.value = String(saved.month);
+              updateDays(saved.day);
+              timeUnknownChk.checked = !!saved.timeUnknown;
+              syncTimeInputState();
+              timeInput.value = saved.birthTime || '12:00';
+              if (saved.cityName && CITIES[saved.cityName]) {
+                citySelect.value = saved.cityName;
+              }
+              document.getElementById('remember-profile').checked = true;
+              var revisitMsg = document.getElementById('revisit-msg');
+              if (revisitMsg) {
+                revisitMsg.innerHTML = '저장된 <strong>' + esc(saved.name || '내담자') + '</strong>님의 출생 정보로 오늘의 운세를 바로 불러왔습니다. (서버 전송 없음)';
+              }
+              document.getElementById('revisit-banner').classList.add('is-visible');
+              runCalculation({ scrollToResult: false, silent: true });
+            }
+          }
+        } catch (e) {}
+      }
     }
 
     if (document.readyState === 'loading') {
@@ -3054,6 +3123,7 @@ raw_html = (
     HTML_TEMPLATE
     .replace("__SCHEMA_JSON__", schema_json)
     .replace("__QR_PATH_JSON__", json.dumps(qr_path))
+    .replace("__QR_VOICE_PATH_JSON__", json.dumps(qr_voice_path))
     .replace("__SEAL_B64_JSON__", json.dumps(seal_b64))
 )
 
