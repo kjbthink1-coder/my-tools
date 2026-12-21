@@ -321,13 +321,77 @@
     return canvas;
   }
 
+  function compositeAiConfidenceMask(rgbaData, confidenceArr, width, height, targetHex, softness) {
+    if (!rgbaData || !confidenceArr || !width || !height || !targetHex || targetHex === "none") {
+      return rgbaData;
+    }
+    var target = hexToRgb(targetHex);
+    var total = width * height;
+
+    // 중앙 20% 영역 vs 상단 모서리 15% 영역 평균 confidence 비교로 방향 자동 보정
+    var cx0 = Math.floor(width * 0.4), cx1 = Math.max(cx0 + 1, Math.ceil(width * 0.6));
+    var cy0 = Math.floor(height * 0.35), cy1 = Math.max(cy0 + 1, Math.ceil(height * 0.65));
+    var cSum = 0, cCnt = 0;
+    var x, y, idx;
+    for (y = cy0; y < cy1; y++) {
+      for (x = cx0; x < cx1; x++) {
+        cSum += confidenceArr[y * width + x];
+        cCnt++;
+      }
+    }
+    var kw = Math.max(1, Math.floor(width * 0.15));
+    var kh = Math.max(1, Math.floor(height * 0.15));
+    var eSum = 0, eCnt = 0;
+    for (y = 0; y < kh; y++) {
+      for (x = 0; x < kw; x++) {
+        eSum += confidenceArr[y * width + x];
+        eCnt++;
+      }
+      for (x = width - kw; x < width; x++) {
+        eSum += confidenceArr[y * width + x];
+        eCnt++;
+      }
+    }
+    var centerMean = cCnt ? (cSum / cCnt) : 1;
+    var edgeMean = eCnt ? (eSum / eCnt) : 0;
+    var invert = centerMean < edgeMean;
+
+    // softness(10~80) -> 경계 전환 반폭 (0.04 ~ 0.30)
+    var sVal = Number(softness);
+    if (!isFinite(sVal)) sVal = 34;
+    var halfBand = Math.max(0.04, Math.min(0.32, (sVal / 100) * 0.35));
+    var lo = 0.5 - halfBand;
+    var hi = 0.5 + halfBand;
+    var span = Math.max(0.01, hi - lo);
+
+    var out = new Uint8ClampedArray(rgbaData);
+    for (var p = 0; p < total; p++) {
+      var conf = confidenceArr[p];
+      if (invert) conf = 1 - conf;
+      var alpha;
+      if (conf <= lo) alpha = 0;
+      else if (conf >= hi) alpha = 1;
+      else alpha = (conf - lo) / span;
+
+      if (alpha < 1) {
+        idx = p * 4;
+        out[idx] = Math.round(out[idx] * alpha + target[0] * (1 - alpha));
+        out[idx + 1] = Math.round(out[idx + 1] * alpha + target[1] * (1 - alpha));
+        out[idx + 2] = Math.round(out[idx + 2] * alpha + target[2] * (1 - alpha));
+        out[idx + 3] = 255;
+      }
+    }
+    return out;
+  }
+
   var Core = {
     PRESETS: PRESETS,
     cmToPx300: cmToPx300,
     computePrintSheetLayout: computePrintSheetLayout,
     patchJpegDpiBytes: patchJpegDpiBytes,
     analyzeBackgroundLuma: analyzeBackgroundLuma,
-    applySmartBackground: applySmartBackground
+    applySmartBackground: applySmartBackground,
+    compositeAiConfidenceMask: compositeAiConfidenceMask
   };
 
   if (typeof module !== "undefined" && module.exports) {
@@ -362,6 +426,8 @@
     satVal: $("#satVal"),
     btnAutoTone: $("#btnAutoTone"),
     btnResetTone: $("#btnResetTone"),
+    bgEngineGroup: $("#bgEngineGroup"),
+    aiBgStatus: $("#aiBgStatus"),
     bgModeGroup: $("#bgModeGroup"),
     bgTolerance: $("#bgTolerance"),
     bgToleranceVal: $("#bgToleranceVal"),
@@ -409,8 +475,12 @@
     brightness: 0,
     contrast: 0,
     saturation: 0,
+    bgEngine: "fast",
     bgColor: "none",
     bgTolerance: 34,
+    aiSegmenter: null,
+    aiLoading: null,
+    aiMaskCache: null,
     showBioGuide: true,
     box: { x: 0, y: 0, w: 0, h: 0 },
     scale: 1,
@@ -644,7 +714,56 @@
     el.guide.style.height = b.h + "px";
   }
 
-  function buildCroppedCanvas() {
+  function setAiStatus(msg, color) {
+    if (!el.aiBgStatus) return;
+    el.aiBgStatus.textContent = msg || "";
+    el.aiBgStatus.style.color = color || "";
+  }
+
+  function ensureAiSegmenter() {
+    if (state.aiSegmenter) return Promise.resolve(state.aiSegmenter);
+    if (state.aiLoading) return state.aiLoading;
+    setAiStatus("⏳ AI 인물 분리 모델 로딩 중 (약 250KB · 최초 1회만)...", "var(--c-primary-dark)");
+
+    state.aiLoading = import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs")
+      .then(function (mod) {
+        return mod.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm")
+          .then(function (vision) {
+            var modelUrl = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
+            return mod.ImageSegmenter.createFromOptions(vision, {
+              baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
+              runningMode: "IMAGE",
+              outputCategoryMask: false,
+              outputConfidenceMasks: true
+            }).catch(function () {
+              return mod.ImageSegmenter.createFromOptions(vision, {
+                baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
+                runningMode: "IMAGE",
+                outputCategoryMask: false,
+                outputConfidenceMasks: true
+              });
+            });
+          });
+      })
+      .then(function (seg) {
+        state.aiSegmenter = seg;
+        state.aiLoading = null;
+        setAiStatus("✅ 브라우저 AI 인물 분리 준비 완료 (서버 전송 없음)", "var(--c-ok)");
+        return seg;
+      })
+      .catch(function () {
+        state.aiLoading = null;
+        state.bgEngine = "fast";
+        $$("#bgEngineGroup .seg__btn").forEach(function (x) {
+          x.classList.toggle("active", x.dataset.bge === "fast");
+        });
+        setAiStatus("⚠️ AI 모델 로드에 실패해 빠른 벽면 정리 모드로 전환했어요.", "var(--c-err)");
+        return null;
+      });
+    return state.aiLoading;
+  }
+
+  function buildCroppedCanvasBase() {
     if (!state.srcCanvas) return null;
     var src = state.srcCanvas;
     var sc = state.scale;
@@ -663,10 +782,53 @@
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(src, sx, sy, sw, sh, 0, 0, state.targetW, state.targetH);
 
-    if (state.bgColor && state.bgColor !== "none") {
-      applySmartBackground(out, state.bgColor, state.bgTolerance);
+    var key = [
+      state.targetW, state.targetH,
+      Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh),
+      state.rot90, state.tilt, state.flipH ? 1 : 0,
+      state.brightness, state.contrast, state.saturation
+    ].join(",");
+
+    return { canvas: out, srcW: Math.round(sw), srcH: Math.round(sh), key: key };
+  }
+
+  async function buildCroppedCanvasAsync() {
+    var base = buildCroppedCanvasBase();
+    if (!base) return null;
+    if (!state.bgColor || state.bgColor === "none") return base;
+
+    if (state.bgEngine === "ai") {
+      var seg = await ensureAiSegmenter();
+      if (seg) {
+        try {
+          var confArr = null;
+          if (state.aiMaskCache && state.aiMaskCache.key === base.key) {
+            confArr = state.aiMaskCache.data;
+          } else {
+            var segRes = seg.segment(base.canvas);
+            if (segRes && segRes.confidenceMasks && segRes.confidenceMasks.length > 0) {
+              var mask = segRes.confidenceMasks[0];
+              confArr = new Float32Array(mask.getAsFloat32Array());
+              state.aiMaskCache = { key: base.key, data: confArr };
+            }
+            if (segRes && typeof segRes.close === "function") segRes.close();
+          }
+          if (confArr && confArr.length === base.canvas.width * base.canvas.height) {
+            var ctx = base.canvas.getContext("2d");
+            var imgData = ctx.getImageData(0, 0, base.canvas.width, base.canvas.height);
+            var composited = compositeAiConfidenceMask(imgData.data, confArr, base.canvas.width, base.canvas.height, state.bgColor, state.bgTolerance);
+            imgData.data.set(composited);
+            ctx.putImageData(imgData, 0, 0);
+            return base;
+          }
+        } catch (e) {
+          setAiStatus("⚠️ AI 추론 오류로 빠른 벽면 정리로 대체했어요.", "var(--c-err)");
+        }
+      }
     }
-    return { canvas: out, srcW: Math.round(sw), srcH: Math.round(sh) };
+
+    applySmartBackground(base.canvas, state.bgColor, state.bgTolerance);
+    return base;
   }
 
   function buildPrintSheetCanvas(photoCanvas) {
@@ -766,7 +928,7 @@
 
   async function updateLivePreview() {
     if (!state.srcCanvas) return;
-    var res = buildCroppedCanvas();
+    var res = await buildCroppedCanvasAsync();
     if (!res) return;
     state.lastPhotoCanvas = res.canvas;
 
@@ -843,7 +1005,7 @@
     var origText = el.downloadBtn.textContent;
     el.downloadBtn.textContent = "⏳ 최적화 중...";
     try {
-      var res = buildCroppedCanvas();
+      var res = await buildCroppedCanvasAsync();
       var encoded = await encodeCanvas(res.canvas);
       var ext = state.format === "jpeg" ? "jpg" : state.format;
       downloadBlob(encoded.blob, state.fileName + "-" + state.preset + "-" + state.targetW + "x" + state.targetH + "." + ext);
@@ -862,7 +1024,7 @@
     var origText = el.sheetDownloadBtn.textContent;
     el.sheetDownloadBtn.textContent = "⏳ 인화지 생성 중...";
     try {
-      var res = buildCroppedCanvas();
+      var res = await buildCroppedCanvasAsync();
       var sheetRes = buildPrintSheetCanvas(res.canvas);
       var encoded = await encodeCanvas(sheetRes.canvas, "jpeg");
       downloadBlob(encoded.blob, state.fileName + "-" + state.preset + "-4x6-" + sheetRes.layout.count + "pcs.jpg");
@@ -1115,7 +1277,26 @@
     if (el.btnAutoTone) el.btnAutoTone.addEventListener("click", autoTone);
     if (el.btnResetTone) el.btnResetTone.addEventListener("click", resetTone);
 
-    // 스마트 배경 보정
+    // 스마트 배경 보정 엔진 (빠른 벽면 정리 / AI 정밀 누끼)
+    if (el.bgEngineGroup) {
+      el.bgEngineGroup.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-bge]");
+        if (!b) return;
+        state.bgEngine = b.dataset.bge;
+        $$("#bgEngineGroup .seg__btn").forEach(function (x) { x.classList.toggle("active", x === b); });
+        if (state.bgEngine === "ai") {
+          if (state.bgColor === "none") {
+            state.bgColor = "#ffffff";
+            $$("#bgModeGroup .bg-chip").forEach(function (x) { x.classList.toggle("active", x.dataset.bg === "#ffffff"); });
+            if (el.bgToleranceWrap) el.bgToleranceWrap.classList.remove("hidden");
+          }
+          ensureAiSegmenter().then(function () { schedulePreview(); });
+        } else {
+          setAiStatus("", "");
+          schedulePreview();
+        }
+      });
+    }
     if (el.bgModeGroup) {
       el.bgModeGroup.addEventListener("click", function (e) {
         var b = e.target.closest("[data-bg]");
@@ -1211,6 +1392,37 @@
     });
   }
 
+  function applyQueryParams() {
+    try {
+      if (typeof URLSearchParams !== "function" || !root.location || !root.location.search) return;
+      var qs = new URLSearchParams(root.location.search);
+      var qPreset = qs.get("preset");
+      if (qPreset && PRESETS[qPreset]) {
+        var btn = document.querySelector('#presetGroup .preset[data-preset="' + qPreset + '"]');
+        if (btn) setPreset(btn);
+      }
+      var qBg = qs.get("bg");
+      if (qBg) {
+        var bgMap = {
+          "ai-white": { engine: "ai", color: "#ffffff" },
+          "ai-gray":  { engine: "ai", color: "#f0f2f5" },
+          "ai-blue":  { engine: "ai", color: "#e8f1fa" },
+          "white":    { engine: "fast", color: "#ffffff" }
+        };
+        var cfg = bgMap[qBg];
+        if (cfg) {
+          state.bgEngine = cfg.engine;
+          state.bgColor = cfg.color;
+          $$("#bgEngineGroup .seg__btn").forEach(function (x) { x.classList.toggle("active", x.dataset.bge === cfg.engine); });
+          $$("#bgModeGroup .bg-chip").forEach(function (x) { x.classList.toggle("active", x.dataset.bg === cfg.color); });
+          if (el.bgToleranceWrap) el.bgToleranceWrap.classList.remove("hidden");
+          if (cfg.engine === "ai") setAiStatus("🤖 AI 정밀 누끼가 선택되었어요. 사진을 올리면 자동 실행됩니다 (서버 전송 0%).", "var(--c-primary-dark)");
+        }
+      }
+    } catch (e) {}
+  }
+
   renderBioOverlay();
   bind();
+  applyQueryParams();
 })(typeof window !== "undefined" ? window : globalThis);
