@@ -420,12 +420,34 @@ __SCHEMA_JSON__
     }
     .form-radio-group {
       display: flex;
-      gap: 14px;
+      gap: 8px;
       align-items: center;
-      height: 44px;
-      flex-wrap: wrap;
+      min-height: 44px;
+      flex-wrap: nowrap;
     }
-    .form-radio-group label, .time-unknown-chk, .remember-profile-chk {
+    .form-radio-group label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 6px;
+      padding: 10px 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fafaf8;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink);
+      white-space: nowrap;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .form-radio-group label:has(input:checked) {
+      border-color: var(--gold);
+      background: var(--gold-light);
+      color: var(--gold-dark);
+    }
+    .time-unknown-chk, .remember-profile-chk {
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -433,6 +455,16 @@ __SCHEMA_JSON__
       font-weight: 500;
       cursor: pointer;
       color: var(--ink);
+      word-break: keep-all;
+    }
+    .form-radio-group input[type="radio"],
+    .form-radio-group input[type="checkbox"],
+    .time-unknown-chk input[type="checkbox"],
+    .remember-profile-chk input[type="checkbox"] {
+      width: auto;
+      flex: 0 0 auto;
+      margin: 0;
+      accent-color: var(--gold);
     }
     .birth-date-row {
       display: flex;
@@ -1338,28 +1370,82 @@ __SCHEMA_JSON__
     }
     .site-footer a { text-decoration: underline; }
 
+    .info-text, .info-meta, .card-title, .banner-badge, .print-preview-head h3, .print-preview-head span { word-break: keep-all; }
+    .ohaeng-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .ohaeng-cell { background: #fff; padding: 9px 4px; border-radius: 8px; border: 1px solid #e5ded0; text-align: center; min-width: 0; }
+    .ohaeng-cell .oe-name { display: inline; font-weight: 700; margin-right: 4px; }
+    .ohaeng-cell .oe-stat { display: inline; font-size: 12px; color: #6b7280; white-space: nowrap; }
+    .ohaeng-cell .oe-pct { display: inline; font-size: 11px; color: #6b7280; white-space: nowrap; }
+
     @media (max-width: 720px) {
       .today-grid-2, .signal-grid, .internal-tools-grid { grid-template-columns: 1fr; }
       .rx-grid-4 { grid-template-columns: repeat(2, 1fr); }
       .daewoon-grid { grid-template-columns: repeat(2, 1fr); }
       .tab-btn { font-size: 13.5px; padding: 11px 8px; word-break: keep-all; }
-      .hero-banner h1 { font-size: 22px; }
+      .hero-banner { padding: 24px 16px; }
+      .hero-banner h1 { font-size: 20px; }
+      .hero-banner p { font-size: 13.5px; }
       .input-card, .saju-guide { padding: 20px 16px; }
-      /* Mobile: prevent horizontal overflow (360px) */
-      html, body { overflow-x: hidden; }
+      .today-hero { padding: 20px 16px; }
+      .today-headline { font-size: 18px; }
+      .panel-card, .ilju-card { padding: 18px 15px; }
+      .ilju-header { gap: 12px; }
+      .ilju-emblem { width: 50px; height: 50px; font-size: 21px; }
+      .ilju-title-wrap h3 { font-size: 18px; word-break: keep-all; }
+      /* Mobile: prevent horizontal overflow & keep controls aligned */
+      html, body { overflow-x: clip; }
       .container { padding-left: 12px; padding-right: 12px; }
-      header.site-header { padding: 12px; }
+      header.site-header { padding: 12px; gap: 8px; }
       .header-logo { flex-wrap: wrap; min-width: 0; }
+      .header-nav {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 6px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+        scrollbar-width: none;
+      }
+      .header-nav::-webkit-scrollbar { display: none; }
+      .header-nav a {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: #faf8f2;
+        border: 1px solid var(--line);
+        font-size: 12.5px;
+      }
       .form-grid { grid-template-columns: 1fr; }
       .form-grid > .form-group { grid-column: auto !important; min-width: 0; }
-      .form-group input, .form-group select { width: 100%; min-width: 0; box-sizing: border-box; }
-      .birth-date-row, .birth-time-row { flex-wrap: wrap; }
+      .form-group input[type="text"],
+      .form-group input[type="number"],
+      .form-group input[type="time"],
+      .form-group select { width: 100%; min-width: 0; box-sizing: border-box; }
+      .form-group input[type="radio"],
+      .form-group input[type="checkbox"] { width: auto !important; flex: 0 0 auto; }
+      .birth-date-row { flex-wrap: nowrap; gap: 6px; align-items: stretch; }
       .birth-date-row > div { min-width: 0; }
-      .birth-time-row input[type="time"] { min-width: 0; }
+      .birth-date-row input, .birth-date-row select { height: 44px; box-sizing: border-box; }
+      .ohaeng-grid { gap: 6px; }
+      .ohaeng-cell { padding: 8px 2px; }
+      .ohaeng-cell .oe-name { display: block; margin-right: 0; font-size: 15px; margin-bottom: 2px; }
+      .ohaeng-cell .oe-stat { display: block; font-size: 11.5px; font-weight: 600; color: #374151; line-height: 1.25; }
+      .ohaeng-cell .oe-pct { display: block; font-size: 10.5px; color: #6b7280; line-height: 1.25; }
+      .birth-time-row { flex-wrap: nowrap; gap: 8px; }
+      .birth-time-row input[type="time"] { flex: 1 1 auto; width: auto; min-width: 0; }
+      .time-unknown-chk { flex: 0 0 auto; white-space: nowrap; padding: 10px 10px; }
+      .action-bar { flex-direction: column; align-items: stretch; padding: 16px; gap: 12px; }
+      .action-buttons { display: grid; grid-template-columns: 1fr; gap: 8px; width: 100%; }
+      .btn-print { width: 100%; justify-content: center; text-align: center; }
       #wonkook-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
       .wonkook-table { min-width: 320px; }
-      .banner-text { min-width: 0; }
-      .btn-gung { white-space: normal; text-align: center; }
+      .conversion-banner { flex-direction: column; align-items: stretch; padding: 22px 18px; gap: 16px; }
+      .banner-text { min-width: 0; width: 100%; }
+      .banner-text h3 { font-size: 18px; }
+      .banner-cta { width: 100%; align-items: stretch; }
+      .btn-gung, .btn-switch-wonkook { width: 100%; white-space: normal; text-align: center; box-sizing: border-box; }
     }
 
     /* Media Print Specifics */
@@ -2521,14 +2607,15 @@ __SCHEMA_JSON__
       var ks = ['목', '화', '토', '금', '수'];
       var total = res.ohaeng.total || 8;
       var html = '<div style="background:#fcfbf9; padding:16px; border-radius:12px; border:1px solid #e5ded0;">';
-      html += '<div style="font-size:13px; font-weight:700; margin-bottom:10px; color:#374151;">오행(五行) 에너지 분포 (' + total + '글자 기준) · ' + esc(res.yongsin.strength_type) + '</div>';
-      html += '<div style="display:flex; gap:10px; flex-wrap:wrap;">';
+      html += '<div style="font-size:13px; font-weight:700; margin-bottom:10px; color:#374151; word-break:keep-all;">오행(五行) 에너지 분포 (' + total + '글자 기준) · ' + esc(res.yongsin.strength_type) + '</div>';
+      html += '<div class="ohaeng-grid">';
       ks.forEach(function(k) {
         var cnt = res.ohaeng.counts_kr[k] || 0;
         var pct = Math.round(cnt / total * 100);
-        html += '<div style="flex:1; min-width:85px; background:#fff; padding:8px 10px; border-radius:8px; border:1px solid #e5ded0; text-align:center;">';
-        html += '<span style="font-weight:700; color:' + THEME.el[k] + '">' + k + '</span> ';
-        html += '<span style="font-size:12px; color:#6b7280;">' + cnt + '개 (' + pct + '%)</span>';
+        html += '<div class="ohaeng-cell">';
+        html += '<span class="oe-name" style="color:' + THEME.el[k] + '">' + k + '</span>';
+        html += '<span class="oe-stat">' + cnt + '개</span>';
+        html += '<span class="oe-pct">(' + pct + '%)</span>';
         html += '</div>';
       });
       html += '</div></div>';
