@@ -1458,7 +1458,7 @@
     } catch (e) {}
   }
 
-  if (root.innerWidth <= 768 && el.retouchDetails) {
+  if (((root.matchMedia && root.matchMedia("(max-width: 768px)").matches) || root.innerWidth <= 768) && el.retouchDetails) {
     el.retouchDetails.open = false;
   }
 

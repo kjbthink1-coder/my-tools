@@ -29,10 +29,11 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+html { scroll-behavior: smooth; scroll-padding-top: 84px; overflow-x: clip; }
 
 body {
   margin: 0;
+  overflow-x: clip;
   font-family: var(--font);
   color: var(--c-ink);
   background:
@@ -223,6 +224,8 @@ a { text-decoration: none; color: inherit; }
 
 /* ---------- Panel / fields ---------- */
 .panel {
+  min-width: 0;
+  max-width: 100%;
   background: var(--c-surface);
   border: 1px solid var(--c-line);
   border-radius: var(--radius-lg);
@@ -738,10 +741,11 @@ a { text-decoration: none; color: inherit; }
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+html { scroll-behavior: smooth; scroll-padding-top: 84px; overflow-x: clip; }
 
 body {
   margin: 0;
+  overflow-x: clip;
   font-family: var(--font);
   color: var(--c-ink);
   background:
@@ -848,6 +852,7 @@ a { text-decoration: none; color: inherit; }
 
 /* ---------- Panels ---------- */
 .panel {
+  min-width: 0; max-width: 100%;
   background: var(--c-surface); border: 1px solid var(--c-line);
   border-radius: var(--radius-lg); padding: 26px; box-shadow: var(--shadow-md);
 }

@@ -152,6 +152,8 @@
 
 /* Card Container */
 .studio-card {
+  min-width: 0;
+  max-width: 100%;
   background: var(--studio-white);
   border: 1px solid #e2e8f0;
   border-radius: var(--studio-radius-lg);
@@ -217,11 +219,12 @@
 /* Option Groups */
 .studio-grid-options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 16px;
   margin-bottom: 20px;
 }
 .studio-opt-box {
+  min-width: 0;
   background: var(--studio-gray-50);
   border: 1px solid var(--studio-gray-300);
   border-radius: var(--studio-radius-md);
