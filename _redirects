@@ -1,0 +1,68 @@
+# Cloudflare Pages 자동 308(.html -> 확장자 없는 클린 URL) 대신,
+# 예전 .html 주소도 200으로 같은 내용을 보여주고 각 페이지의 <link rel="canonical">이
+# 클린 URL을 가리키게 한다. (GSC "리디렉션이 포함된 페이지" 해소 / 2026-12-25)
+# 목적지에 .html을 쓰면 Pages Pretty URLs가 다시 308을 걸므로 확장자 없는 경로만 쓴다.
+
+# 최상위 정적 페이지
+/index.html / 200
+/about.html /about 200
+/privacy.html /privacy 200
+/terms.html /terms 200
+/googled234055b6107fb39.html /googled234055b6107fb39 200
+
+# 대출
+/loan/index.html /loan/ 200
+/loan/guide.html /loan/guide 200
+/loan/guide-fee.html /loan/guide-fee 200
+/loan/guide-dsr.html /loan/guide-dsr 200
+/loan/guide-minus.html /loan/guide-minus 200
+
+# 적금·수당
+/savings/index.html /savings/ 200
+/savings/guide-compound.html /savings/guide-compound 200
+/savings/guide-allowance.html /savings/guide-allowance 200
+/savings/guide-youth.html /savings/guide-youth 200
+/savings/guide-weekly.html /savings/guide-weekly 200
+
+# 퇴직금
+/severance/index.html /severance/ 200
+/severance/guide.html /severance/guide 200
+/severance/guide-salary.html /severance/guide-salary 200
+/severance/guide-irp.html /severance/guide-irp 200
+/severance/guide-freelancer.html /severance/guide-freelancer 200
+
+# 여권·증명사진
+/passport-photo/index.html /passport-photo/ 200
+/passport-photo/guide-passport.html /passport-photo/guide-passport 200
+/passport-photo/guide-id.html /passport-photo/guide-id 200
+/passport-photo/guide-baby.html /passport-photo/guide-baby 200
+/passport-photo/guide-visa.html /passport-photo/guide-visa 200
+/passport-photo/guide-bg-remove.html /passport-photo/guide-bg-remove 200
+/passport-photo/guide-self-print.html /passport-photo/guide-self-print 200
+
+# 이미지 변환 스튜디오
+/image-converter/index.html /image-converter/ 200
+/image-converter/guide-webp.html /image-converter/guide-webp 200
+/image-converter/guide-heic.html /image-converter/guide-heic 200
+/image-converter/guide-exif.html /image-converter/guide-exif 200
+/image-converter/guide-compression.html /image-converter/guide-compression 200
+
+# 2026-12-21에 정리한 영문 가이드 4종의 옛 주소 -> 해당 국문 가이드로 200 연결
+/image-converter/guide-webp-en.html /image-converter/guide-webp 200
+/image-converter/guide-heic-en.html /image-converter/guide-heic 200
+/image-converter/guide-exif-en.html /image-converter/guide-exif 200
+/image-converter/guide-compression-en.html /image-converter/guide-compression 200
+/image-converter/guide-webp-en /image-converter/guide-webp 200
+/image-converter/guide-heic-en /image-converter/guide-heic 200
+/image-converter/guide-exif-en /image-converter/guide-exif 200
+/image-converter/guide-compression-en /image-converter/guide-compression 200
+
+# 프리랜서 세금
+/freelance-tax/index.html /freelance-tax/ 200
+/freelance-tax/guide-33.html /freelance-tax/guide-33 200
+
+# 사주 · 역산기
+/saju/index.html /saju/ 200
+/saju/guide/index.html /saju/guide/ 200
+/saju-reverse/index.html /saju-reverse/ 200
+/saju-reverse/guide.html /saju-reverse/guide 200
